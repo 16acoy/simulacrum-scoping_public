@@ -1,219 +1,185 @@
-# `analysis`
+# README
 
-This directory contains the exploratory and procedural Jupyter notebooks used to
-prepare Simulacrum datasets, define cohorts, assess variable completeness, and
-describe cohorts - in line with methods and results reported in the Project Documentation file. Most notebooks display tables, plots, and printed summaries in
-the notebook; only the table-joining and cohort-definition notebooks write CSV
-datasets.
+Exploring the Simulacrum simulated dataset to scope the structure, content and potential utility of NDRS data for Childhood Cancer research needs within LifeArc (student project).
 
-## Notebook Workflow
+## Development Setup
 
-The notebooks are normally intended to run in this order:
+### Prerequisites
 
-1. `table_join.ipynb` creates the intermediate joined datasets.
-2. `cohort_definition_14.ipynb` and `cohort_definition_25.ipynb` define and write
-	 the childhood and TYA cohort datasets.
-3. The completeness and characterization notebooks read those datasets or their
-	 intermediate inputs to produce exploratory summaries and figures.
+- `git>=2.28.0` — source code version control.
+- `uv>=0.7.0` — dependency and Python environment management.
+- `just` — task automation.
+- `docker` — (optional) for Dev Containers.
+
+1. Install `uv`
+   ```bash
+   # On macOS and Linux
+   curl -LsSf https://astral.sh/uv/install.sh | sh
+   ```
+
+   or
+
+   ```powershell
+   # On Windows
+   powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 | iex"
+   ```
+
+2. Install `just` (via uv)
+   ```bash
+   uv tool install rust-just
+   ```
+
+3. (Optional) Install [Docker Engine][docker-engine-install]. Only required if using Dev Containers.
+   - For Dev Containers in VS Code, install the "Dev Containers" extension.
+
+> [!IMPORTANT]
+> **Docker Engine** is free for commercial use under the [Apache 2.0 license][docker-engine-license].
+> It is available as a standalone piece of software for Linux-based OS.
+> If obtained via **Docker Desktop** (Linux, Windows, macOS), a separate stricter [license][docker-desktop-license] applies.
+
+### Initial Setup
 
-The paths used by the supporting package are currently local, Windows-specific
-paths. Configure the locations in `src/simulacrum_scoping/data_loading.py` and
-`src/simulacrum_scoping/cc_classification_processing.py` before running these
-notebooks on another machine.
+1. Clone this repo and enter the directory
+   ```bash
+   git clone https://github.com/DataScience-LA/simulacrum-scoping
+   cd simulacrum-scoping
+   ```
 
-## Dataset-Producing Notebooks
+2. Create and populate your environment file
+   ```bash
+   cp .env.sample .env
+   ```
+   Then set:
+   - `GIT_USER` with your name
+   - `GIT_EMAIL` with your email
 
-### `table_join.ipynb`
+3. Set up the Python dev environment
 
-Builds the intermediate datasets used by several downstream notebooks. It performs
-and checks sequential joins across the core, RTDS, and SACT tables.
+   Choose one of the following approaches:
 
-**Data Inputs**
+   **Option A: Local development**
+   ```bash
+   uv sync --group dev
+   ```
+   The `dev` group installs developer tooling in addition to runtime dependencies.
 
-- Simulacrum CSV tables loaded through `data_loading.load_simulacrum`:
-	`av_patient`, `av_tumour`, `av_gene`, `rtds_episode`,
-	`rtds_prescription`, `sact_regimen`, `sact_cycle`,
-	`sact_drug_detail`, and `sact_outcome`.
+   **Option B: Dev Container development** (requires Docker)
+   - Install VS Code "Dev Containers" extension.
+   - Press `Ctrl + Shift + P` and run `Dev Containers: Rebuild and Reopen in Container`.
+   - The initial image build may take several minutes.
 
-**Outputs**
+4. Install and validate `pre-commit` hooks
+   ```bash
+   just pre-commit-install
+   just pre-commit --all-files
+   ```
 
-- `core_and_rtds_full_data.csv`: patient, tumour, gene, and RTDS records joined
-	together.
-- `sact_full_data.csv`: joined SACT regimen, cycle, drug-detail, and outcome
-	records.
-- `simulacrum_full_data.csv`: a final join of the core/RTDS and SACT outputs.
-- Join-size comparisons and field-consistency checks displayed in the notebook.
+## Documentation
 
-**Key considerations**
+Detailed documentation about the out-of-the-box features of this project
+is available on the `kickstart-python` [GitHub pages][template-gh-page-home].
 
-- The notebook intentionally uses different join types for different tables;
-	review the accompanying checks before changing them.
-- The current joins are primarily patient-level in some places. Comments marked for
-	NDRS adaptation identify places where a more specific tumour/episode linkage may
-	be required.
-- Downstream cohort-definition notebooks use the first two output CSVs.
+The main codebase implemented in this project repo falls within the `src/simulacrum_scoping` and `analysis` directories. 
 
-### `cohort_definition_14.ipynb`
+`src/simulacrum_scoping` contains package code with the bulk of underlying functionality for data loading, processing, and a range of desired analyses. There is a separate detailed `README` within the directory for further information.
 
-Defines the childhood cancer cohort for ages 0--14 inclusive and assigns NDRS
-diagnostic group and subgroup classifications.
+`analysis` contains Jupyter notebooks for preparing Simulacrum datasets, defining cohorts, assessing data quality, and analysing cohorts, as described in the Project Documentation file. There is a separate detailed `README` within the directory for further information.
 
-**Data Inputs**
+The notebooks import and call most functions from the package to ensure reproducbility and reduce redundancy.
 
-- `core_and_rtds_full_data.csv` and `sact_full_data.csv`
 
-**Outputs**
+## Project Organization
 
-- `childhood_cohort_full_NEW.csv`: the childhood cohort after removal of
-	multiple-tumour patients, age filtering, SACT joining, and NDRS classification.
-- In-notebook cohort counts and classification checks.
+```
+simulacrum-scoping
+├── .devcontainer
+│   └── devcontainer.json           <- Dev Container configuration.
+│
+├── .github                         <- GitHub configuration files.
+│   ├── CODEOWNERS                  <- Code owners configuration.
+│   ├── dependabot.yml              <- Dependabot configuration.
+│   └── workflows                   <- Collection of GitHub CI/CD workflows.
+│
+├── analysis                        <- Jupyter notebooks & procedural programming.
+│                                      Use a padded number for ordering and
+│                                      short `-` delimited description, e.g.
+│                                      `001-initial-data-exploration.ipynb`.
+│
+├── justfile                        <- Top-level just tasks configuration.
+├── tasks                           <- Collection of just task recipes.
+│   ├── bump.just                   <- Tasks for managing the projects semantic version.
+│   ├── clean.just                  <- Cache and temp files clean tasks.
+│   ├── commit.just                 <- Git commit related tasks.
+│   ├── doc.just                    <- Sphinx docs related tasks.
+│   ├── docker.just                 <- Docker related tasks.
+│   └── init.just                   <- Tasks for project initialisation.
+│
+├── .env.sample                     <- Example ".env" file for local development.
+├── .gitignore                      <- Top-level git ignore configuration.
+├── .pre-commit-config.yaml         <- Pre-commit hooks configuration.
+├── .python-version                 <- Pin the virtual environment Python version.
+├── LICENSE                         <- Project license.
+├── pyproject.toml                  <- Project packaging, dependencies, and tool configuration.
+│                                      Where possible users should store configuration settings in here.
+├── README.md                       <- The top-level README for developers using this project.
+└── VERSION                         <- Package version source of truth.
+```
 
-**Key considerations**
 
-- Patients with more than one tumour are removed before age filtering.
-- The SACT dataset is joined after selecting the core cohort; this can create
-	multiple rows per patient.
-- Classification can return more than one matching group per tumour-code row. Use
-	the resulting diagnostic columns and identifiers carefully in patient-level work.
 
-### `cohort_definition_25.ipynb`
+## Data Guide
 
-Defines the teenage and young adult (TYA) cancer cohort for ages 15--24 inclusive.
-Its process mirrors `cohort_definition_14.ipynb`.
+Raw data (and corresponding documents) were downloaded from the Simulacrum website, and saved as simulacrum_v2.1.0 in SharePoint. Table schemas are available on the website too. 
 
-**Data Inputs**
+Simulacrum contains 1995570 tumour rows. These form a 1:many relationship with patient rows (ie. One patient can have many tumours), and in the Simulacrum dataset there are no orphan patient or tumour records, ie. all records have at least one match between the patient and tumour table (however when using on NDRS data, this may not be the case). 
 
-- `core_and_rtds_full_data.csv` and `sact_full_data.csv`.
+Other tables generally have less coverage, so the tables need joining carefully to create one large Dataframe - this is pre-computed to allow easier further analysis, in analysis/table_join.ipynb, and saved to the 'Intermediate datasets' directory in SharePoint.
 
-**Outputs**
+Due to memory/compute constraints, 2 partially joined intermediate datasets are saved separately, and have to be joined if used in further analysis. A function is written for this. There is also a pre-joined full dataset, but this is not recommended to use due to slow loading times.
 
-- `tya_cohort_full_NEW.csv`: the TYA cohort after removal of
-	multiple-tumour patients, age filtering, SACT joining, and NDRS classification.
-- In-notebook cohort counts and classification checks.
+**Raw Simulacrum tables:**
 
-**Key considerations**
+*Use these datasets when*: You want to implement custom joining logic, or check whether data tables have the expected completeness or relationships.
+- Table schema and further information available on the Simulacrum website.
 
-- Applies the same multiple-tumour exclusion and patient-level SACT-linking
-	approach as the childhood notebook.
-- The generated filename must match the filename expected by downstream loading
-	functions if it replaces the established TYA cohort file.
+**Full Simulacrum datasets:**
 
-## Completeness Notebooks
+*Use these datasets when*: You want access to all patients in Simulacrum, and don't want to implement/customise full table joining logic. You MUST handle patients with multiple tumours, before using data from these datasets, eg. by using the remove_multiple_tumour_patients() function in src/simulacrum_scoping/cohort_extraction.py. This must be done before splitting up the data (as the multiple tumours per patient may exist across eg. childhood and adult cohorts). See Project Documentation -> Patients with multiple tumours for rationale.
 
-The following four notebooks share the same analysis structure but apply different
-age filters. They assess patient/tumour fields, site-specific variables, staging,
-SACT, radiotherapy, and genetic data using the `data_quality_checks` helpers.
+- core_and_rtds_full_data.csv - Contains data from tables: av_patient, av_tumour, av_gene, rtds_episode, and rtds_prescription 
 
-They do not write datasets. Their outputs are displayed dataframes, frequency
-tables, printed validity percentages, and plots in the notebook.
+- sact_full_data.csv - Contains data from tables sact_regimen, sact_cycle, sact_drug_detail, and sact_outcome
 
-### `variable_completeness_{x}.ipynb`
+- simulacrum_full_data.csv - Contains data from tables av_patient, av_tumour, av_gene, rtds_episode, rtds_prescription, sact_regimen, sact_cycle, sact_drug_detail, and sact_outcome. NOT recommended for use.
 
-3 notebooks with different aged cohorts. 
-Assesses completeness of key variables for each cohort
-x = childhood: ages 0-14
-	tya: ages 15-24
-	ctya: ages 0-24
-No adult cohort analysis - See top-level README -> Data Guide for details.
+The 2 types of intermediate tables should be joined/merged using a method equivalent to
 
-**Data Inputs**
+```all_data = core_and_rtds.merge(sact, left_on="PATIENTID", right_on = "ENCORE_PATIENT_ID", how="left")```
 
-- `core_and_rtds_full_data.csv` and `sact_full_data.csv`.
+but only with the required subset of data from each table, to avoid slow computation when joining. This is implemented as a function (join_intermediate_datasets()) in src/simulacrum_scoping/data_loading.py.
 
-**Outputs**
+Simulacrum table `rtds_exposure` was not included in the joins, as it was believed to not provide much worthwhile information for analysis in most cases. This can easily be later joined, using the schema on the Simulacrum website, if required.
+Table `rtds_combined` is also not joined, as this is derived from the other rtds tables.
 
-- In-notebook completeness tables and summaries for the relevant cohort.
-- Staging-quality classifications and distributions of SACT, RTDS, and genetic
-	records.
-- No saved dataset.
+**Childhood Cancer cohorted datasets:**
 
-**Key considerations for all completeness notebooks**
 
-- Age filtering removes multiple-tumour patients when both `PATIENTID` and
-	`TUMOURID` are present, affecting the denominator.
-- Validity percentages are generally calculated at the unique patient or tumour ID
-	level, not simply from rows. Check the denominator for each reported measure.
-- Staging checks are exploratory: some stage-system compatibility and
-	system-specific validation rules are not fully implemented.
-- `variable_completeness_adult.ipynb` may not run due to memory constraints. This will need to be fixed if analysis needs to be done on the adult cohort.
+*Use these datasets when*: You want to analyse data from CTYA patients only, where patients with multiple tumours have been removed and diagnostic subgroups have been assigned from the NDRS classification.
 
-## Characterisation Notebooks
+- childhood_cohort_full.csv  - Contains all Simulacrum tables (except rtds_exposure) joined using the method above, and then cohorted using the cohort definition process defined in analysis/cohort_definition_14.ipynb
 
-### `cohort_characterisation.ipynb`
+- tya_cohort_full.csv - Contains all Simulacrum tables (except rtds_exposure) joined using the method above, and then cohorted using the cohort definition process defined in analysis/cohort_definition_25.ipynb. 
 
-Describes the overall childhood and TYA cohorts. It compares diagnostic subgroups,
-builds cohort summary tables, and plots ethnicity and deprivation-quintile
-distributions.
+Both datasets include 4 extra fields:  Diagnostic group, Diagnostic sub group, group_level, all_cancer_groups. These are added in the cohort definition process to speed up access to cancer group classifications when using the intermediate data.
+Both datasets may have multiple rows per patient - each row corresponds to a different sub group that the cancer has been identified to be part of. When performing analysis, only the correct rows should be used (ie. By using PATIENTID.unique).
 
-**Data Inputs**
+`cohort_definition_adult.ipynb` crashed due to a memory error when joining intermediate datasets and attempting to classify tumours into diagnostic groups, so this notebook was deleted and hence there is no `adult_cohort_full.csv` (or variable_completeness_adult.ipynb). If analysis needs to be done on a cohort including adults, modifications will need to be made to the joining and/or classification code to make it more memory efficient, or use a system with higher memory capacity.
 
-- `childhood_cohort_full.csv` and `tya_cohort_full.csv`.
-
-**Outputs**
-
-- In-notebook diagnostic-subgroup bar charts, combined cohort summary tables, and
-	ethnicity and quintile pie charts.
-- No saved dataset.
-
-**Key considerations**
-
-- The notebook assumes the prepared cohort files are already available at the
-	configured intermediate-data location.
-- Summary metrics are patient-level even though the input can contain repeated
-	records for a patient.
-
-### `cohort_characterisation_aml.ipynb`
-
-Focuses on acute myeloid leukaemia (AML) patients within the prepared childhood and
-TYA cohorts. It describes demographics, deprivation, treatments, trial regimens,
-and survival stratified by the number of treatment categories.
-
-**Data Inputs**
-
-- `childhood_cohort_full.csv` and `tya_cohort_full.csv`.
-- The raw `rtds_exposure` Simulacrum table, joined to enrich radiotherapy data.
-
-**Outputs**
-
-- In-notebook AML cohort summary tables, pie charts, treatment count and
-	combination summaries, clinical-trial summaries, and Kaplan-Meier plots.
-- Treatment-stratified KM outputs: multi-curve plots, numbers-at-risk tables,
-	censoring percentages, median survival, and 1-, 3-, and 5-year survival estimates.
-- No saved dataset.
-
-**Key considerations**
-
-- AML is selected by the `Diagnostic sub group` label
-	`"(b) Acute myeloid leukaemias"`; this depends on the upstream NDRS
-	classification output.
-- The survival preparation removes or reports invalid death-status/date and
-	treatment-timing records, then collapses to one row per patient. Its output is
-	specific to treatment-count survival stratification and should not be reused as a
-	general row-level cohort.
-- The KM treatment groups are zero treatments, one treatment, and two or more
-	treatment categories. Treatment counts represent unique treatment categories per
-	patient, not the number of treatment events.
-
-## Exploratory Notebook
-
-### `multiple_tumour_counts.ipynb`
-
-Prints tumour multiplicity summaries for all cancer patients, CTYA patients, and
-childhood patients.
-
-**Data Inputs**
-
-- `core_and_rtds_full_data.csv` and `sact_full_data.csv`; only the core/RTDS
-	dataset is used for the reported tumour counts.
-
-**Outputs**
-
-- Printed counts of patients without tumour IDs, tumour counts per patient, and
-	overall patient/tumour totals for each requested age group.
-- No saved dataset.
-
-**Key considerations**
-
-- This notebook is a diagnostic step for assessing the consequences of the
-	multiple-tumour exclusion used by the cohort-definition and completeness
-	workflows.
+[docker-engine-install]: https://docs.docker.com/engine/install/
+[docker-engine-license]: https://github.com/moby/moby/blob/master/LICENSE
+[docker-desktop-license]: https://docs.docker.com/subscription/desktop-license/
+[template-gh-page-home]: https://datascience-la.github.io/kickstart-python
+[template-docs-tutorial]: https://datascience-la.github.io/kickstart-python/features/documenting-your-project/
+[sphinx-github]: https://github.com/sphinx-doc/sphinx
+[gh-pages-workflow]: .github/workflows/gh-pages.yml
+[project-gh-page-home]: https://datascience-la.github.io/simulacrum-scoping
